@@ -15,17 +15,30 @@ class HomeController < ApplicationController
     statuses = @projects.map(&:status)
     @burning = statuses.count(:burning)
     @stalled = statuses.count(:stalled)
-    closed = @projects.sum { |project| project.milestones.to_a.count(&:completed?) }
+    milestones = @projects.flat_map { |project| project.milestones.to_a }
 
     @stats = [
       { label: "Горит", value: @burning, hint: "веха в ближайшие 7 дней", status: :burning },
       { label: "Проседает", value: @stalled, hint: "просрочка или 14+ дней без движения", status: :stalled },
-      { label: "Вех закрыто", value: closed, hint: "по всем работам", status: :done },
-      { label: "Работ всего", value: @projects.size, hint: "под вашим наблюдением", status: :ontrack }
+      { label: "Вех принято", value: milestones.count(&:completed?), hint: "по всем работам", status: :done },
+      { label: "Работ всего", value: @projects.size, hint: "под вашим наблюдением", status: :ontrack },
+      review_stat(milestones)
     ]
 
     upcoming = @projects.map { |project| [ project, project.next_milestone ] }
     upcoming = upcoming.select { |_project, milestone| milestone }
     @deadlines = upcoming.sort_by { |_project, milestone| milestone.due_on }.first(5)
+  end
+
+  private
+
+  def review_stat(milestones)
+    if Current.user.student?
+      { label: "Вернули на доработку", value: milestones.count(&:check_returned?),
+        hint: "исправьте и сдайте снова", status: :burning }
+    else
+      { label: "На проверке", value: milestones.count(&:check_submitted?),
+        hint: "ждут решения научника", status: :ontrack }
+    end
   end
 end

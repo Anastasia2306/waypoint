@@ -1,17 +1,35 @@
-<div id="<%= dom_id(milestone, :row) %>" class="milestone <%= "milestone--done" if milestone.completed? %>">
-  <div>
-    <div class="milestone__title"><%= milestone.title %></div>
-    <div class="muted">
-      <%= milestone_kind_label(milestone.kind) %> · срок <%= short_date(milestone.due_on) %><%= ", закрыта #{short_date(milestone.completed_on)}" if milestone.completed? %>
+<% meta = [ milestone_kind_label(milestone.kind), "срок #{short_date(milestone.due_on)}" ] %>
+<% meta << "сдана #{short_date(milestone.submitted_at.to_date)}" if milestone.check_submitted? && milestone.submitted_at %>
+<% meta << "принята #{short_date(milestone.completed_on)}" if milestone.completed? %>
+
+<div id="<%= dom_id(milestone, :row) %>" class="milestone-row">
+  <div class="milestone <%= "milestone--done" if milestone.completed? %>">
+    <div>
+      <div class="milestone__title"><%= milestone.title %></div>
+      <div class="muted"><%= meta.join(" · ") %></div>
     </div>
+
+    <%= status_badge milestone_status(milestone) %>
+
+    <% if milestone.check_working? || milestone.check_returned? %>
+      <div class="student-only">
+        <%= button_to "Сдать на проверку", submit_research_project_milestone_path(project, milestone),
+              method: :patch, class: "btn btn--sm btn--dark", authenticity_token: false %>
+      </div>
+    <% end %>
   </div>
-  <%= status_badge milestone_status(milestone) %>
-  <% unless milestone.completed? %>
-    <%# Кнопка есть в разметке для всех, но показывается только участникам работы (см. CSS) %>
-    <div class="participant-only">
-      <%= button_to "Закрыть", complete_research_project_milestone_path(project, milestone),
-            method: :patch, class: "btn btn--sm", authenticity_token: false %>
+
+  <% if milestone.check_submitted? %>
+    <div class="review-actions">
+      <%= button_to "Принять", accept_research_project_milestone_path(project, milestone),
+            method: :patch, class: "btn btn--sm btn--dark", authenticity_token: false %>
+
+      <%= form_with url: request_changes_research_project_milestone_path(project, milestone),
+            method: :patch, authenticity_token: false, class: "review-actions__form" do |form| %>
+        <%= form.text_field :comment, required: true, class: "input", placeholder: "Что нужно доработать",
+              id: "changes_comment_#{milestone.id}" %>
+        <%= form.submit "Вернуть на доработку", class: "btn btn--sm" %>
+      <% end %>
     </div>
   <% end %>
 </div>
- 

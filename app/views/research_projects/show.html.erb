@@ -3,7 +3,7 @@
 <%# Подписка на живые обновления этой работы (Action Cable + Turbo Streams) %>
 <%= turbo_stream_from @project %>
 
-<div class="project-live" <%= "data-participant" if participant?(@project) %>>
+<div class="project-live" <%= "data-participant" if participant?(@project) %> <%= "data-student" if project_student?(@project) %> <%= "data-supervisor" if project_supervisor?(@project) %>>
   <%= link_to "← К обзору", root_path, class: "back-link" %>
 
   <section class="hero2 hero2--compact hero-gradient">

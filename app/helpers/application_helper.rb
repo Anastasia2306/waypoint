@@ -1,7 +1,8 @@
 module ApplicationHelper
   STATUS_LABELS = {
     done: "Закрыто", ontrack: "По плану", burning: "Горит",
-    stalled: "Проседает", idle: "Не начато"
+    stalled: "Проседает", idle: "Не начато",
+    review: "На проверке", returned: "На доработке"
   }.freeze
 
   PROJECT_KIND_LABELS = {
@@ -49,9 +50,16 @@ module ApplicationHelper
     ROLE_LABELS.fetch(user.role, user.role)
   end
 
+  # Ссылка без протокола для показа: «github.com/user/repo»
+  def repository_label(url)
+    url.sub(%r{\Ahttps?://(www\.)?}i, "").chomp("/")
+  end
+
   # Статус одной вехи для бейджа
   def milestone_status(milestone)
     return :done if milestone.completed?
+    return :review if milestone.check_submitted?
+    return :returned if milestone.check_returned?
     return :stalled if milestone.overdue?
     return :burning if milestone.due_soon?
 
@@ -62,6 +70,11 @@ module ApplicationHelper
   def milestone_counts(project)
     list = project.milestones.to_a
     [ list.count(&:completed?), list.size ]
+  end
+
+  # Сколько комментариев у вехи (комментарии уже загружены вместе с работой)
+  def milestone_comments_count(project, milestone)
+    project.progress_notes.to_a.count { |note| note.milestone_id == milestone.id }
   end
 
   # Какой пункт верхнего меню подсвечен на сервере.
@@ -80,15 +93,5 @@ module ApplicationHelper
     data[:section] = section if section
 
     link_to label, path, class: class_names("is-active": nav_active?(key)).presence, data: data
-  end
-
-  # Сколько комментариев у вехи (комментарии уже загружены вместе с работой)
-  def milestone_comments_count(project, milestone)
-    project.progress_notes.to_a.count { |note| note.milestone_id == milestone.id }
-  end
-
-  # Ссылка без протокола для показа: «github.com/user/repo»
-  def repository_label(url)
-    url.sub(%r{\Ahttps?://(www\.)?}i, "").chomp("/")
   end
 end

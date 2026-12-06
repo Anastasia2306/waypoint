@@ -16,8 +16,10 @@ Rails.application.routes.draw do
   resources :research_projects, only: [ :show, :new, :create, :update ] do
     resources :milestones, only: [ :create ] do
       member do
-        patch :complete
         get :comments
+        patch :submit
+        patch :accept
+        patch :request_changes
       end
     end
     resources :progress_notes, only: [ :create ]

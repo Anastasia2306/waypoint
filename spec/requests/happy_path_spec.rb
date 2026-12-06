@@ -116,32 +116,38 @@ RSpec.describe "Happy path: от регистрации до закрытия в
         post research_project_progress_notes_path(project), params: { progress_note: { body: "Начала писать главу 1" } }
         expect(ProgressNote.last.milestone).to be_nil
 
-        # Шаг 5. Студент закрывает первую веху
-        patch complete_research_project_milestone_path(project, milestone)
-        expect(milestone.reload).to be_completed
-        expect(milestone.completed_on).to eq(Date.current)
-        expect(project.reload.progress_percent).to eq(50)
-        expect(project.status).to eq(:ontrack)
+        # Шаг 5. Студент сдаёт первую веху на проверку
+        patch submit_research_project_milestone_path(project, milestone)
+        expect(response).to redirect_to(research_project_path(project, anchor: "milestone-#{milestone.id}"))
+        expect(milestone.reload).to be_check_submitted
+        expect(milestone.submitted_at).to be_present
+        expect(project.reload.progress_percent).to eq(0) # пока научник не принял, прогресс не растёт
+        expect(project.status).to eq(:ontrack)           # сданная веха больше не «горит»
 
-        # Шаг 6. Научник видит прогресс и отвечает комментарием к вехе
+        # Шаг 6. Научник видит веху на проверке, комментирует и принимает её
         sign_out
         sign_in(supervisor)
 
         get research_project_path(project)
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Обзор литературы", "Начала писать главу 1", "Комментарии (1)")
+        expect(response.body).to include("Обзор литературы", "Начала писать главу 1", "Комментарии (1)", "На проверке")
 
         # Комментарии к вехе подгружаются отдельным Turbo Frame
         get comments_research_project_milestone_path(project, milestone)
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Нашла пять подходящих статей")
 
-
         feedback = { body: "Добавьте обзор зарубежных источников", milestone_id: milestone.id }
         expect { post research_project_progress_notes_path(project), params: { progress_note: feedback } }
           .to change(ProgressNote, :count).by(1)
         expect(ProgressNote.last.author).to eq(supervisor)
         expect(ProgressNote.last.milestone).to eq(milestone)
+
+        patch accept_research_project_milestone_path(project, milestone)
+        expect(milestone.reload).to be_completed
+        expect(milestone.completed_on).to eq(Date.current)
+        expect(project.reload.progress_percent).to eq(50)
+        expect(project.status).to eq(:ontrack)
 
         get root_path
         expect(response.body).to include("Классификация научных текстов", "1 из 2 вех")

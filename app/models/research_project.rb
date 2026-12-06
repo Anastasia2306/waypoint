@@ -27,7 +27,7 @@ class ResearchProject < ApplicationRecord
 
   after_update_commit :broadcast_repository, if: :saved_change_to_repository_url?
 
-  # Доля закрытых вех, 0..100
+  # Доля принятых вех, 0..100
   def progress_percent
     list = milestones.to_a
     return 0 if list.empty?
@@ -40,11 +40,23 @@ class ResearchProject < ApplicationRecord
     milestones.to_a.reject(&:completed?).min_by(&:due_on)
   end
 
+  # Сколько вех ждёт решения научника
+  def awaiting_review_count
+    milestones.to_a.count(&:check_submitted?)
+  end
+
+  # Сколько вех научник вернул на доработку
+  def returned_count
+    milestones.to_a.count(&:check_returned?)
+  end
+
   # Последний день, когда в работе что-то происходило
   def last_activity_on
+    list = milestones.to_a
     [
       (created_at || Time.current).to_date,
-      milestones.map(&:completed_on).compact.max,
+      list.map(&:completed_on).compact.max,
+      list.flat_map { |milestone| [ milestone.submitted_at, milestone.reviewed_at ] }.compact.map(&:to_date).max,
       progress_notes.map { |note| note.created_at&.to_date }.compact.max
     ].compact.max
   end
@@ -88,7 +100,7 @@ class ResearchProject < ApplicationRecord
     errors.add(:due_on, "не может быть раньше даты начала")
   end
 
-  # Только веб-ссылки: так нельзя подсунуть javascript: и подобное
+  # Только веб-ссылки: нельзя подсунуть javascript: и подобное
   def repository_url_is_web_link
     return if repository_url.blank? || repository_url.match?(%r{\Ahttps?://\S+\z}i)
 

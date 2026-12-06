@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_01_140927) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_084054) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -24,6 +24,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_01_140927) do
     t.date "completed_on"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "check_status", default: 0, null: false
+    t.datetime "submitted_at"
+    t.datetime "reviewed_at"
+    t.index ["check_status"], name: "index_milestones_on_check_status"
     t.index ["research_project_id", "due_on"], name: "index_milestones_on_research_project_id_and_due_on"
     t.index ["research_project_id"], name: "index_milestones_on_research_project_id"
   end

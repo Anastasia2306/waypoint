@@ -130,6 +130,12 @@
             Все вехи закрыты
           <% end %>
         </div>
+        <% if !Current.user.student? && project.awaiting_review_count.positive? %>
+          <span class="badge badge--review">Ждёт проверки: <%= project.awaiting_review_count %></span>
+        <% end %>
+        <% if Current.user.student? && project.returned_count.positive? %>
+          <span class="badge badge--returned">Вернули на доработку: <%= project.returned_count %></span>
+        <% end %>
         <span class="student-card__open">Открыть →</span>
       </article>
     <% end %>

@@ -65,14 +65,15 @@ RSpec.describe "Ответвления от happy path", type: :request do
         expect(flash[:alert]).to eq("Недостаточно прав для этого действия.")
       end
 
-      it "не может закрыть веху" do
+      it "не может принять веху" do
         milestone = create_milestone(project: project)
+        milestone.submit!
         sign_in(director)
 
-        patch complete_research_project_milestone_path(project, milestone)
+        patch accept_research_project_milestone_path(project, milestone)
 
         expect(milestone.reload).not_to be_completed
-        expect(flash[:alert]).to eq("Недостаточно прав для этого действия.")
+        expect(flash[:alert]).to eq("Принимать вехи может научник этой работы.")
       end
     end
 

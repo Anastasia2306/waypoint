@@ -65,3 +65,15 @@ a.deadline:hover { background: rgb(255 255 255 / .12); }
 
 .form-inline--repo { grid-template-columns: 1fr auto; }
 .about__repo { margin: var(--space-2) 0 var(--space-3); }
+
+.student-only { display: none; }
+[data-student] .student-only { display: contents; }
+
+.review-actions { display: none; }
+[data-supervisor] .review-actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; margin-top: var(--space-2); }
+.review-actions__form { display: flex; gap: var(--space-2); flex: 1; min-width: 240px; }
+.review-actions__form .input { flex: 1; }
+
+.badge--review { --c: var(--primary); }
+.badge--returned { --c: var(--accent); }
+.student-card .badge { justify-self: start; }

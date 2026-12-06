@@ -29,7 +29,8 @@ class ProjectBroadcaster
     end
   end
 
-  def milestone_completed(milestone)
+  # Веху сдали, приняли или вернули: обновляем её строку и прогресс работы
+  def milestone_changed(milestone)
     safely do
       milestone = find_milestone(milestone.id)
       broadcast(:replace, dom_id(milestone, :row), "milestones/row", milestone: milestone, project: @project)
